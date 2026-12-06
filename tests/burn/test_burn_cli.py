@@ -14,7 +14,7 @@ _LIB_DIR = _DOTFILES_ROOT / "dot_local" / "lib"
 if str(_LIB_DIR) not in sys.path:
     sys.path.insert(0, str(_LIB_DIR))
 
-from burn import EXIT_CANCELLED, EXIT_FAILURE, EXIT_OK, EXIT_USAGE, run_cli  # noqa: E402
+from burn._cli import run_cli  # noqa: E402
 from burn._constants import (  # noqa: E402
     ERR_CONFIRMATION_DECLINED,
     ERR_CONFIRMATION_REQUIRED,
@@ -25,6 +25,10 @@ from burn._constants import (  # noqa: E402
     ERR_SHA256_MISMATCH,
     ERR_TOOL_MISSING,
     ERR_USAGE,
+    EXIT_CANCELLED,
+    EXIT_FAILURE,
+    EXIT_OK,
+    EXIT_USAGE,
     LABEL_STATUS_PLANNED,
     LABEL_STATUS_READONLY_ISO9660,
     LABEL_STATUS_STAMPED_IN_ISO,

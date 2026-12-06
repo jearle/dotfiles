@@ -10,7 +10,9 @@ _LIB_DIR = Path(__file__).resolve().parent.parent / "lib"
 if str(_LIB_DIR) not in sys.path:
     sys.path.insert(0, str(_LIB_DIR))
 
-from burn import EXIT_CANCELLED, create_default_dependencies, run_cli  # noqa: E402
+from burn._adapters import create_default_dependencies  # noqa: E402
+from burn._cli import run_cli  # noqa: E402
+from burn._constants import EXIT_CANCELLED  # noqa: E402
 
 
 def main() -> int:
