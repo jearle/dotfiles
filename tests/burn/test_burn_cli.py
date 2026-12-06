@@ -38,6 +38,12 @@ from burn._constants import (  # noqa: E402
     REPORT_STATUS_DRY_RUN,
 )
 from burn._types import BurnDependencies, CommandResult  # noqa: E402
+from logger._constants import LOG_FORMAT_JSON  # noqa: E402
+from logger._logger import PinoLogger, create_logger  # noqa: E402
+
+
+def _test_logger(buf: io.StringIO | None = None) -> PinoLogger:
+    return create_logger(name="burn", level="debug", stream=buf if buf is not None else io.StringIO(), fmt=LOG_FORMAT_JSON)
 
 _VALID_SHA = "a" * 64
 _OTHER_SHA = "b" * 64
@@ -162,6 +168,7 @@ class BurnCliTests(unittest.TestCase):
             runner=FakeRunner(binaries={}, capture_responses={}),
             fs=FakeFileSystem(files=set()),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -192,6 +199,7 @@ class BurnCliTests(unittest.TestCase):
             runner=FakeRunner(binaries={}, capture_responses={}),
             fs=FakeFileSystem(files=set()),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -214,6 +222,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={Path("/tmp/debian.iso")}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -244,6 +253,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}),
             prompt=FakePrompt(answer="yes"),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -270,6 +280,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}, sha_map={iso: _VALID_SHA}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -306,6 +317,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}, sha_map={iso: _OTHER_SHA}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -337,6 +349,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -361,6 +374,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}),
             prompt=FakePrompt(answer="n"),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -386,6 +400,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}, sha_map={iso: _VALID_SHA}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -453,6 +468,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=fs,
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -508,6 +524,7 @@ class BurnCliTests(unittest.TestCase):
             runner=runner,
             fs=FakeFileSystem(files={iso}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -559,6 +576,7 @@ class BurnCliTests(unittest.TestCase):
             runner=FakeRunner(binaries={}, capture_responses=responses),
             fs=FakeFileSystem(files={iso}),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         out1, err1 = io.StringIO(), io.StringIO()
         code1 = run_cli(
@@ -577,6 +595,7 @@ class BurnCliTests(unittest.TestCase):
             runner=FakeRunner(binaries={"caligula": "/usr/bin/caligula"}, capture_responses=responses),
             fs=FakeFileSystem(files=set()),
             prompt=FakePrompt(answer=None),
+            logger=_test_logger(),
         )
         out2, err2 = io.StringIO(), io.StringIO()
         code2 = run_cli(

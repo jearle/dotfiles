@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from logger._logger import Logger
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BurnConfig:
@@ -102,6 +104,7 @@ class BurnDependencies:
     runner: ProcessRunner
     fs: FileSystemPort
     prompt: PromptPort
+    logger: Logger
 
 
 __all__ = (

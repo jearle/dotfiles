@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from typing import TextIO, assert_never
 
+from logger._logger import Logger
+from logger._run_logged_operation import run_logged_operation
+
+from ._constants import COMMAND_NAME
 from ._parse import detect_json_mode, parse_args
 from ._present import present_error, present_help, present_report
 from ._result import Err, Ok
@@ -32,39 +36,49 @@ def run_cli(
         case _:
             assert_never(parsed)
 
-    planned = plan_burn(config=config, deps=deps)
-    match planned:
-        case Err(error=error):
-            return present_error(
-                error=error,
-                json_output=config.json_output,
-                stdout=stdout,
-                stderr=stderr,
-            )
-        case Ok(value=plan):
-            pass
-        case _:
-            assert_never(planned)
+    def _run_burn(op_logger: Logger) -> int:
+        planned = plan_burn(config=config, deps=deps)
+        match planned:
+            case Err(error=error):
+                op_logger.warn("burn plan refused", error=type(error).__name__)
+                return present_error(
+                    error=error,
+                    json_output=config.json_output,
+                    stdout=stdout,
+                    stderr=stderr,
+                )
+            case Ok(value=plan):
+                pass
+            case _:
+                assert_never(planned)
 
-    executed = execute_burn(
-        plan=plan,
-        config=config,
-        deps=deps,
-        stderr=stderr,
-        stdin_is_tty=stdin_is_tty,
+        executed = execute_burn(
+            plan=plan,
+            config=config,
+            deps=deps,
+            logger=op_logger,
+            stdin_is_tty=stdin_is_tty,
+        )
+        match executed:
+            case Err(error=error):
+                op_logger.error("burn execution failed", error=type(error).__name__)
+                return present_error(
+                    error=error,
+                    json_output=config.json_output,
+                    stdout=stdout,
+                    stderr=stderr,
+                )
+            case Ok(value=report):
+                return present_report(report=report, json_output=config.json_output, stdout=stdout)
+            case _:
+                assert_never(executed)
+
+    return run_logged_operation(
+        logger=deps.logger,
+        name=COMMAND_NAME,
+        attributes={"volume": config.volume_path, "dryRun": config.dry_run},
+        work=_run_burn,
     )
-    match executed:
-        case Err(error=error):
-            return present_error(
-                error=error,
-                json_output=config.json_output,
-                stdout=stdout,
-                stderr=stderr,
-            )
-        case Ok(value=report):
-            return present_report(report=report, json_output=config.json_output, stdout=stdout)
-        case _:
-            assert_never(executed)
 
 
 __all__ = ("run_cli",)
