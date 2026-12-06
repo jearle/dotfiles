@@ -93,7 +93,7 @@ def plan_burn(
 
     caligula_path = deps.runner.which(binary=BIN_CALIGULA)
     if caligula_path is None:
-        hint = "brew install caligula (or run chezmoi apply)"
+        hint = "run chezmoi update (installs github:ifd3f/caligula via mise)"
         return Err(error=ToolMissing(tool=BIN_CALIGULA, install_hint=hint))
 
     if config.seed_dir is not None:
