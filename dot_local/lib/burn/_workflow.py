@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TextIO, assert_never
+import time
+from typing import assert_never
+
+from logger._logger import Logger
 
 from ._constants import (
     BIN_CALIGULA,
@@ -250,12 +253,19 @@ def execute_burn(
     plan: BurnPlan,
     config: BurnConfig,
     deps: BurnDependencies,
-    stderr: TextIO,
+    logger: Logger,
     stdin_is_tty: bool,
 ) -> Result[BurnReport, BurnError]:
     """Execute a validated BurnPlan in straight-line order."""
     if config.dry_run:
         label_status = LABEL_STATUS_STAMPED_IN_ISO if plan.seed_dir is not None else LABEL_STATUS_PLANNED
+        logger.info(
+            "burn dry-run planned",
+            targetDevice=plan.target.whole_disk,
+            targetModel=plan.target.model,
+            isoPath=str(plan.iso_path),
+            volumeName=plan.volume_name,
+        )
         report = BurnReport(
             status=REPORT_STATUS_DRY_RUN,
             iso_path=str(plan.iso_path),
@@ -296,7 +306,8 @@ def execute_burn(
     try:
         if plan.seed_dir is not None:
             temp_iso_path = deps.fs.make_temp_iso_path()
-            stderr.write(f"remastering seeded ISO with label {plan.volume_name}...\n")
+            step_start = time.monotonic()
+            logger.info("remastering seeded ISO", volumeName=plan.volume_name, seedDir=str(plan.seed_dir))
             seed_result = _build_seed_iso(plan=plan, temp_iso=temp_iso_path, deps=deps)
             match seed_result:
                 case Ok(value=remastered):
@@ -307,22 +318,37 @@ def execute_burn(
                         sha256=None,
                     )
                     completed.append("remaster-seeded-iso")
+                    logger.info(
+                        "seeded ISO remastered",
+                        durationMs=round((time.monotonic() - step_start) * 1000),
+                    )
                 case Err(error=cause):
                     return Err(error=BurnInterrupted(completed_steps=tuple(completed), cause=cause))
                 case _:
                     assert_never(seed_result)
 
-        stderr.write(f"unmounting {plan.target.whole_disk}...\n")
+        unmount_start = time.monotonic()
+        logger.info("unmounting disk", targetDevice=plan.target.whole_disk)
         unmount_result = _unmount_disk(plan=plan, deps=deps)
         match unmount_result:
             case Ok():
                 completed.append("unmount-disk")
+                logger.info(
+                    "disk unmounted",
+                    targetDevice=plan.target.whole_disk,
+                    durationMs=round((time.monotonic() - unmount_start) * 1000),
+                )
             case Err(error=cause):
                 return Err(error=BurnInterrupted(completed_steps=tuple(completed), cause=cause))
             case _:
                 assert_never(unmount_result)
 
-        stderr.write(f"burning {burn_iso_path.name} -> {plan.target.whole_disk} via caligula...\n")
+        burn_start = time.monotonic()
+        logger.info(
+            "caligula burn started",
+            iso=burn_iso_path.name,
+            targetDevice=plan.target.whole_disk,
+        )
         burn_exit = deps.runner.run_interactive(argv=caligula_argv)
         if burn_exit != 0:
             cause = CommandFailed(
@@ -333,6 +359,11 @@ def execute_burn(
             )
             return Err(error=BurnInterrupted(completed_steps=tuple(completed), cause=cause))
         completed.append("caligula-burn")
+        logger.info(
+            "caligula burn finished",
+            targetDevice=plan.target.whole_disk,
+            durationMs=round((time.monotonic() - burn_start) * 1000),
+        )
 
         if plan.seed_dir is not None:
             label_status = LABEL_STATUS_STAMPED_IN_ISO
@@ -343,17 +374,23 @@ def execute_burn(
                 "ISO9660 volume label is read-only after raw burn; "
                 "pass --seed <dir> to stamp --name into a remastered ISO"
             )
-            stderr.write(f"note: {label_note}\n")
+            logger.warn("volume label read-only after raw burn", note=label_note)
         completed.append("apply-volume-name")
 
         ejected = False
         if plan.eject:
-            stderr.write(f"ejecting {plan.target.whole_disk}...\n")
+            eject_start = time.monotonic()
+            logger.info("ejecting disk", targetDevice=plan.target.whole_disk)
             eject_result = _eject_disk(plan=plan, deps=deps)
             match eject_result:
                 case Ok():
                     ejected = True
                     completed.append("eject-disk")
+                    logger.info(
+                        "disk ejected",
+                        targetDevice=plan.target.whole_disk,
+                        durationMs=round((time.monotonic() - eject_start) * 1000),
+                    )
                 case Err(error=cause):
                     return Err(error=BurnInterrupted(completed_steps=tuple(completed), cause=cause))
                 case _:

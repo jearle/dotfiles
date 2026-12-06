@@ -10,7 +10,9 @@ import tempfile
 from pathlib import Path
 from typing import TextIO
 
-from ._constants import SHA256_CHUNK_BYTES
+from logger._logger import create_logger
+
+from ._constants import COMMAND_NAME, SHA256_CHUNK_BYTES
 from ._types import BurnDependencies, CommandResult
 
 
@@ -92,11 +94,13 @@ def create_default_dependencies(
     """Build real host dependencies at the CLI entrypoint."""
     in_stream = stdin if stdin is not None else sys.stdin
     err_stream = stderr if stderr is not None else sys.stderr
+    logger = create_logger(name=COMMAND_NAME, stream=err_stream)
     return BurnDependencies(
         platform=sys.platform,
         runner=SubprocessRunner(),
         fs=LocalFileSystem(),
         prompt=TerminalPrompt(stdin=in_stream, stderr=err_stream),
+        logger=logger,
     )
 
 
