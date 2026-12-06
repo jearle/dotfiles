@@ -16,7 +16,8 @@ formulas = [
   "slackdump",
   "jearle/local/tart",
   "podman",
-  "wireguard-tools"
+  "wireguard-tools",
+  "caligula"
 ]
 
 casks = [
