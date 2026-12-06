@@ -41,11 +41,16 @@ function getPlatform(): "macos" | "linux" | "windows" | "unknown" {
 }
 
 function runCommand(command: string[], options: { ignoreErrors?: boolean } = {}): { success: boolean; stdout: string; stderr: string } {
+  const isNonInteractive = !process.stdin.isTTY;
+  const env = isNonInteractive
+    ? { ...process.env, NONINTERACTIVE: "1" }
+    : process.env;
   try {
     const proc = Bun.spawnSync(command, {
+      stdin: isNonInteractive ? "ignore" : "inherit",
       stdout: "pipe",
       stderr: "pipe",
-      env: process.env,
+      env,
     });
     return {
       success: proc.exitCode === 0,
