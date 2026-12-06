@@ -410,7 +410,22 @@ class BurnCliTests(unittest.TestCase):
         self.assertTrue(payload["ejected"])
         self.assertEqual(
             runner.interactive_calls,
-            [("caligula", "burn", "--force", "--hash", _VALID_SHA, "--out", "/dev/disk4", str(iso))],
+            [
+                (
+                    "caligula",
+                    "burn",
+                    "--force",
+                    "--compression",
+                    "auto",
+                    "--root",
+                    "always",
+                    "--hash",
+                    _VALID_SHA,
+                    "-o",
+                    "/dev/disk4",
+                    str(iso),
+                )
+            ],
         )
 
     def test_seed_remasters_iso_with_xorriso_and_cleans_up_temp_file(self) -> None:
@@ -463,7 +478,22 @@ class BurnCliTests(unittest.TestCase):
         self.assertEqual(fs.removed_paths, [temp_iso])
         self.assertEqual(
             runner.interactive_calls,
-            [("caligula", "burn", "--force", "--out", "/dev/disk4", str(temp_iso))],
+            [
+                (
+                    "caligula",
+                    "burn",
+                    "--force",
+                    "--compression",
+                    "auto",
+                    "--root",
+                    "always",
+                    "--hash",
+                    "skip",
+                    "-o",
+                    "/dev/disk4",
+                    str(temp_iso),
+                )
+            ],
         )
 
     def test_partial_failure_reports_completed_steps(self) -> None:

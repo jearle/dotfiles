@@ -42,11 +42,21 @@ def _build_caligula_argv(
     whole_disk: str,
     sha256: str | None,
 ) -> tuple[str, ...]:
-    parts: list[str] = [BIN_CALIGULA, "burn", "--force"]
-    if sha256 is not None:
-        parts.extend(["--hash", sha256])
-    parts.extend(["--out", whole_disk, str(iso_path)])
-    return tuple(parts)
+    hash_arg = sha256 if sha256 is not None else "skip"
+    return (
+        BIN_CALIGULA,
+        "burn",
+        "--force",
+        "--compression",
+        "auto",
+        "--root",
+        "always",
+        "--hash",
+        hash_arg,
+        "-o",
+        whole_disk,
+        str(iso_path),
+    )
 
 
 def plan_burn(
