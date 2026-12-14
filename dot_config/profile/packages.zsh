@@ -56,6 +56,7 @@ profile_sync() {
     return 1
   fi
 }
+unalias pkg-sync packages-sync profile-sync 2>/dev/null || true
 pkg-sync() { profile_sync "$@"; }
 packages-sync() { profile_sync "$@"; }
 profile-sync() { profile_sync "$@"; }
