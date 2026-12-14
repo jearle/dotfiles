@@ -42,9 +42,12 @@ function getPlatform(): "macos" | "linux" | "windows" | "unknown" {
 
 function runCommand(command: string[], options: { ignoreErrors?: boolean } = {}): { success: boolean; stdout: string; stderr: string } {
   const isNonInteractive = !process.stdin.isTTY;
-  const env = isNonInteractive
-    ? { ...process.env, NONINTERACTIVE: "1" }
-    : process.env;
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    HOMEBREW_NO_AUTO_UPDATE: "1",
+    HOMEBREW_NO_ENV_HINTS: "1",
+    ...(isNonInteractive ? { NONINTERACTIVE: "1" } : {}),
+  };
   try {
     const proc = Bun.spawnSync(command, {
       stdin: isNonInteractive ? "ignore" : "inherit",
@@ -89,7 +92,9 @@ function syncMise(): void {
   }
 }
 
-function isAppInstalled(cask: string, appDirs: string[]): boolean {
+const MACFUSE_FS = "/Library/Filesystems/macfuse.fs";
+
+export function isAppInstalled(cask: string, appDirs: string[]): boolean {
   const normalizedCask = cask.toLowerCase().replace(/[^a-z0-9]/g, "");
   for (const dir of appDirs) {
     if (!existsSync(dir)) continue;
@@ -97,12 +102,20 @@ function isAppInstalled(cask: string, appDirs: string[]): boolean {
     for (const app of apps) {
       if (!app.endsWith(".app")) continue;
       const normalizedApp = app.replace(/\.app$/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      if (normalizedApp === normalizedCask || normalizedApp.includes(normalizedCask) || normalizedCask.includes(normalizedApp)) {
+      if (normalizedApp === normalizedCask || normalizedApp.includes(normalizedCask)) {
         return true;
       }
     }
   }
   return false;
+}
+
+export function isCaskInstalled(cask: string, caskroomDir: string, appDirs: string[], macfuseFsPath = MACFUSE_FS): boolean {
+  if (cask === "macfuse") {
+    return existsSync(macfuseFsPath);
+  }
+  if (existsSync(join(caskroomDir, cask))) return true;
+  return isAppInstalled(cask, appDirs);
 }
 
 function syncMacOS(macosConfig?: ProfileConfig["macos"]): void {
@@ -131,22 +144,33 @@ function syncMacOS(macosConfig?: ProfileConfig["macos"]): void {
   const missingCasks: string[] = [];
   if (macosConfig.casks) {
     for (const cask of macosConfig.casks) {
-      const caskDir = join(caskroomDir, cask);
-      if (existsSync(caskDir)) continue;
-      if (isAppInstalled(cask, appDirs)) continue;
+      if (isCaskInstalled(cask, caskroomDir, appDirs)) continue;
       missingCasks.push(cask);
     }
   }
 
   // Casks first: some formulas need a cask (ntfs-3g-mac needs macfuse).
-  // Install missing casks
   for (const cask of missingCasks) {
+    if (cask === "macfuse" && existsSync(join(caskroomDir, "macfuse"))) {
+      const canSudo = Boolean(process.stdin.isTTY) || runCommand(["sudo", "-n", "true"], { ignoreErrors: true }).success;
+      if (!canSudo) {
+        console.warn("macfuse is staged in Caskroom but not installed; run: brew reinstall --cask macfuse");
+        continue;
+      }
+      console.log("Reinstalling incomplete macOS cask: macfuse");
+      installOrReport(["brew", "reinstall", "--cask", "macfuse"]);
+      continue;
+    }
     console.log(`Installing missing macOS cask: ${cask}`);
     installOrReport(["brew", "install", "--cask", cask]);
   }
 
   // Install missing formulas
   for (const formula of missingFormulas) {
+    if (basename(formula) === "ntfs-3g-mac" && !existsSync(MACFUSE_FS)) {
+      console.warn(`Skipping ${formula}: macFUSE is not installed. Run: brew reinstall --cask macfuse && brew install ${formula}`);
+      continue;
+    }
     console.log(`Installing missing macOS formula: ${formula}`);
     installOrReport(["brew", "install", formula]);
   }

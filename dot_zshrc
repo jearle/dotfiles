@@ -4,7 +4,6 @@
 CONFIG=$HOME/.config
 PROFILE=$CONFIG/profile
 
-. $PROFILE/packages.zsh
 . $PROFILE/zoxide.sh
 . $PROFILE/alias.zsh
 . $PROFILE/ps1.zsh
@@ -35,6 +34,9 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # kimi-code
 export PATH="$HOME/.kimi-code/bin:$PATH"
+
+# Activate mise after PATH modifications so mise-managed tools take precedence.
+. $PROFILE/packages.zsh
 
 # model aliases: <tool>-<model>-<effort>; list with: alias | grep -E '^(claude|codex|agy|grok)-'
 _efforts=(low medium high xhigh max)

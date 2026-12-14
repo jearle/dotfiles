@@ -59,17 +59,11 @@ profile_sync() {
 pkg-sync() { profile_sync "$@"; }
 packages-sync() { profile_sync "$@"; }
 profile-sync() { profile_sync "$@"; }
-alias profile-sync="profile_sync"
-alias pkg-sync="profile_sync"
-alias packages-sync="profile_sync"
 
 # Unified sync alias
 profile_packages_sync() {
   profile_sync "$@"
 }
-
-# Run startup sync (mise tools + OS packages)
-profile_sync
 
 # Backward compatibility aliases
 profile_brew_sync() { profile_sync "$@"; }
