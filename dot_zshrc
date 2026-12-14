@@ -24,6 +24,9 @@ export EDITOR="nvim"
 
 alias claude="claude --dangerously-skip-permissions"
 alias claude-work='CLAUDE_CONFIG_DIR="$HOME/.claude-work" claude --dangerously-skip-permissions'
+alias claude-agent-00='CLAUDE_CONFIG_DIR="$HOME/.claude-agent-00" claude --dangerously-skip-permissions'
+alias claude-agent-01='CLAUDE_CONFIG_DIR="$HOME/.claude-agent-01" claude --dangerously-skip-permissions'
+alias claude-agent-02='CLAUDE_CONFIG_DIR="$HOME/.claude-agent-02" claude --dangerously-skip-permissions'
 
 export CLAUDE_CODE_NO_FLICKER=1
 
